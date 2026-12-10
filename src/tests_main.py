@@ -2,7 +2,7 @@ import sys
 import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-from main.py import add_item, total, mark_bought, remove_item
+from main import add_item, total, mark_bought, remove_item
 
 def test_add_item():
     """Тест добавления товара и цены."""
