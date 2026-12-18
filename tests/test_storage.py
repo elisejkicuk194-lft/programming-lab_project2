@@ -1,5 +1,5 @@
 import pytest
-from storage import load_shopping, save_shopping
+from test_storage import load_shopping, save_shopping
 
 
 # Проверяем сохранение разных наборов товаров
