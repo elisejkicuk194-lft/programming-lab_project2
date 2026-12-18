@@ -1,1 +1,4 @@
 name,quantity,price,category,bought
+молоко,1,80.0,прочее,False
+злеб,1,19.0,прочее,False
+зарядкадлятелефона,1,250.0,электроника,False
