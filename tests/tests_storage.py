@@ -1,4 +1,3 @@
-
 import pytest
 from storage import load_shopping, save_shopping
 
