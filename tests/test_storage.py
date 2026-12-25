@@ -1,47 +1,26 @@
 import pytest
-from storage import load_shopping, save_shopping
+from models import Product, DiscountedProduct
+from storage import Storage
 
 
-# Проверяем сохранение разных наборов товаров
-@pytest.mark.parametrize('items', [
+@pytest.mark.parametrize('products', [
     [],
+    [Product('хлеб', 2, 50, 'еда')],
     [
-        {
-            'name': 'хлеб',
-            'quantity': 2,
-            'price': 50.0,
-            'category': 'еда',
-            'bought': False
-        }
+        Product('чай', 1, 120.5, 'еда', True),
+        Product('мыло', 3, 40, 'дом')
     ],
-    [
-        {
-            'name': 'чай',
-            'quantity': 1,
-            'price': 120.5,
-            'category': 'еда',
-            'bought': True
-        },
-        {
-            'name': 'мыло',
-            'quantity': 3,
-            'price': 40.0,
-            'category': 'дом',
-            'bought': False
-        }
-    ]
+    [DiscountedProduct('чай', 2, 100, 'еда', discount=20)]
 ])
-def test_save_load(tmp_path, items):
-    # Создаём путь к временному файлу
-    filename = tmp_path / 'shopping.csv'
+def test_save_load(tmp_path, products):
+    storage = Storage(tmp_path / 'shopping.csv')
 
-    save_shopping(filename, items)
+    storage.save(products)
 
-    # Сравниваем загруженные данные с исходными
-    assert load_shopping(filename) == items
+    assert storage.load() == products
 
 
-# Проверяем различные ошибки в CSV
+# Проверка повреждённого CSV
 @pytest.mark.parametrize('content', [
     'wrong,header\n',
     'name,quantity,price,category,bought\nхлеб,abc,50,еда,False\n',
@@ -50,16 +29,12 @@ def test_save_load(tmp_path, items):
 ])
 def test_invalid_csv(tmp_path, content):
     filename = tmp_path / 'shopping.csv'
-
-    # Записываем некорректные данные
     filename.write_text(content, encoding='utf-8')
 
-    # Ожидаем исключение ValueError
     with pytest.raises(ValueError):
-        load_shopping(filename)
+        Storage(filename).load()
 
 
 def test_missing_file(tmp_path):
-    # Проверяем загрузку несуществующего файла
     with pytest.raises(FileNotFoundError):
-        load_shopping(tmp_path / 'missing.csv')
+        Storage(tmp_path / 'missing.csv').load()
