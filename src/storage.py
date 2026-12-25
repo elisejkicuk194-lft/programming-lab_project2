@@ -1,59 +1,55 @@
 import csv
-
-# Названия колонок CSV-файла
-FIELDS = ['name', 'quantity', 'price', 'category', 'bought']
+from models import Product
 
 
-def load_shopping(filename):
-    """Загружает список покупок из CSV."""
-    items = []
+class Storage:
+    FIELDS = ['name', 'quantity', 'price', 'category', 'bought']
 
-    with open(filename, encoding='utf-8', newline='') as file:
-        reader = csv.DictReader(file, strict=True)
+    def __init__(self, filename):
+        self._filename = filename
 
-        # Проверяем названия колонок
-        if reader.fieldnames != FIELDS:
-            raise ValueError('Некорректные колонки CSV')
+    # Загрузка товаров
+    def load(self):
+        products = []
 
-        try:
-            for row in reader:
-                # Проверяем наличие всех значений
-                if None in row or any(value is None for value in row.values()):
-                    raise ValueError('Некорректная строка CSV')
+        with open(self._filename, encoding='utf-8', newline='') as file:
+            reader = csv.DictReader(file, strict=True)
 
-                quantity = int(row['quantity'])
-                price = float(row['price'])
+            try:
+                if reader.fieldnames != self.FIELDS:
+                    raise ValueError('Некорректные колонки CSV')
 
-                # Проверяем корректность данных
-                if quantity <= 0 or not 0 <= price < float('inf'):
-                    raise ValueError('Некорректное количество или цена')
+                for row in reader:
+                    if None in row or any(v is None for v in row.values()):
+                        raise ValueError('Некорректная строка CSV')
 
-                if row['bought'] not in ('True', 'False'):
-                    raise ValueError('Некорректный статус покупки')
+                    if row['bought'] not in ('True', 'False'):
+                        raise ValueError('Некорректное состояние товара')
 
-                if not row['name'] or not row['category']:
-                    raise ValueError('Пустое название или категория')
+                    products.append(Product(
+                        row['name'],
+                        int(row['quantity']),
+                        float(row['price']),
+                        row['category'],
+                        row['bought'] == 'True'
+                    ))
 
-                # Добавляем товар в список
-                items.append({
-                    'name': row['name'],
-                    'quantity': quantity,
-                    'price': price,
-                    'category': row['category'],
-                    'bought': row['bought'] == 'True'
+            except csv.Error as error:
+                raise ValueError('Некорректный CSV') from error
+
+        return products
+
+    # Сохранение товаров
+    def save(self, products):
+        with open(self._filename, 'w', encoding='utf-8', newline='') as file:
+            writer = csv.DictWriter(file, fieldnames=self.FIELDS)
+            writer.writeheader()
+
+            for product in products:
+                writer.writerow({
+                    'name': product.name,
+                    'quantity': product.quantity,
+                    'price': product.price,
+                    'category': product.category,
+                    'bought': product.bought
                 })
-
-        except csv.Error as error:
-            raise ValueError('Некорректный CSV') from error
-
-    return items
-
-
-def save_shopping(filename, items):
-    # сохраняем список покупок в csv
-    with open(filename, 'w', encoding='utf-8', newline='') as file:
-        writer = csv.DictWriter(file, fieldnames=FIELDS)
-
-        # Записываем заголовки и товары
-        writer.writeheader()
-        writer.writerows(items)
